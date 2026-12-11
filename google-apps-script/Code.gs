@@ -14,7 +14,26 @@ const JADVAL_ID = '1ErxHBYG6P8TVESLtYuTyzsklvWvCZ5KSmQ_q4Uc9hjo'; // «Biofizika
 function jadval_() { return SpreadsheetApp.openById(JADVAL_ID); }
 const USTUNLAR = ['ID', 'Ism familiya', 'Guruh', 'Ro‘yxatdan o‘tgan', 'Oxirgi faollik',
   'Testlar', 'Testlar jami', 'Masalalar', 'Masalalar jami', 'O‘yin', 'O‘yin jami',
-  'Tasdiqlangan topshiriqlar', 'Xato urinishlar', 'Ball'];
+  'Tasdiqlangan topshiriqlar', 'Xato urinishlar', 'Ball', 'Mavzular (JSON)'];
+const MZ_USTUN = 15; // «Mavzular (JSON)»: { t8: [to‘g‘ri testlar, jami testlar, yechilgan masalalar, jami masalalar], … }
+
+/** Talaba yuborgan mavzular bo‘yicha natijani tekshiradi; yaroqsiz bo‘lsa '' qaytaradi. */
+function mavzuJson_(mz) {
+  if (!mz || typeof mz !== 'object' || Array.isArray(mz)) return '';
+  const out = {};
+  Object.keys(mz).slice(0, 40).forEach(k => {
+    const v = mz[k];
+    if (!/^t\d{1,3}$/.test(k) || !Array.isArray(v) || v.length !== 4) return;
+    out[k] = v.map(x => Math.max(0, Math.min(9999, Math.round(Number(x) || 0))));
+  });
+  return Object.keys(out).length ? JSON.stringify(out) : '';
+}
+function mavzuOqi_(v) { try { const o = JSON.parse(v || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+/** Eski jadvalda «Mavzular (JSON)» ustuni bo‘lmasa, uni qo‘shadi. */
+function mavzuUstun_(sh) {
+  if (sh.getMaxColumns() < USTUNLAR.length) sh.insertColumnsAfter(sh.getMaxColumns(), USTUNLAR.length - sh.getMaxColumns());
+  if (sh.getLastRow() >= 1 && !sh.getRange(1, MZ_USTUN).getValue()) sh.getRange(1, MZ_USTUN).setValue(USTUNLAR[MZ_USTUN - 1]).setFontWeight('bold');
+}
 
 /** Ball: topshiriq 10, masala 5, test 2, o‘yin juftligi 1. */
 function ball_(t, m, o, top) { return top * 10 + m * 5 + t * 2 + o; }
@@ -131,22 +150,25 @@ function yozish_(d) {
   const hh = hisobId_(d.sid);
   if (hh.qator) d.group = guruhStr_(hh.sh.getRange(hh.qator, 6).getValue()) || guruhStr_(d.group);
   const vaqt = new Date();
+  const holat = d.type === 'holat'; // faqat natijalarni yangilash: «Faollik»ka yozilmaydi, oxirgi faollik o‘zgarmaydi
   const natija = d.ok === true ? 'to‘g‘ri' : d.ok === false ? 'xato' : '';
-  varaq_(FAOLLIK, []).appendRow([vaqt, toza_(d.sid), toza_(d.name), guruhMatn_(d.group), toza_(d.type),
+  if (!holat) varaq_(FAOLLIK, []).appendRow([vaqt, toza_(d.sid), toza_(d.name), guruhMatn_(d.group), toza_(d.type),
     toza_(d.task), toza_(d.title), natija]);
   const sh = varaq_(OQUVCHILAR, USTUNLAR);
+  mavzuUstun_(sh);
   const ids = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => r[0]) : [];
   let qator = ids.indexOf(toza_(d.sid)) + 2;
   if (qator < 2) {
-    sh.appendRow([toza_(d.sid), toza_(d.name), guruhMatn_(d.group), vaqt, vaqt, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    if (holat) return;
+    sh.appendRow([toza_(d.sid), toza_(d.name), guruhMatn_(d.group), vaqt, vaqt, 0, 0, 0, 0, 0, 0, 0, 0, 0, '']);
     qator = sh.getLastRow();
   }
   const old = sh.getRange(qator, 1, 1, USTUNLAR.length).getValues()[0];
   const s = d.snap || {};
   const t = son_(s.test), m = son_(s.masala), o = son_(s.oyin), top = son_(s.topshiriq);
   const xato = Number(old[12] || 0) + (d.ok === false ? 1 : 0);
-  sh.getRange(qator, 2, 1, USTUNLAR.length - 1).setValues([[toza_(d.name) || old[1], guruhMatn_(d.group || old[2]), old[3] || vaqt, vaqt,
-    t, son_(s.testN), m, son_(s.masalaN), o, son_(s.oyinN), top, xato, ball_(t, m, o, top)]]);
+  sh.getRange(qator, 2, 1, USTUNLAR.length - 1).setValues([[toza_(d.name) || old[1], guruhMatn_(d.group || old[2]), old[3] || vaqt, holat ? (old[4] || vaqt) : vaqt,
+    t, son_(s.testN), m, son_(s.masalaN), o, son_(s.oyinN), top, xato, ball_(t, m, o, top), mavzuJson_(s.mz) || old[MZ_USTUN - 1] || '']]);
 }
 
 /* ---------- O‘quvchi hisoblari ---------- */
@@ -520,6 +542,7 @@ function tiklash_(d) {
 function hisobot_(d) {
   if (!ustozOk_(d)) return json_({ ok: false, error: 'kalit' });
   const oquv = varaq_(OQUVCHILAR, USTUNLAR);
+  if (oquv.getMaxColumns() < USTUNLAR.length) mavzuUstun_(oquv);
   const log = varaq_(FAOLLIK, []);
   const rows = oquv.getLastRow() > 1 ? oquv.getRange(2, 1, oquv.getLastRow() - 1, USTUNLAR.length).getValues() : [];
   const n = log.getLastRow() - 1;
@@ -540,7 +563,7 @@ function hisobot_(d) {
     id: r[0], login: loginlar[r[0]] || '', name: r[1], group: guruhStr_(r[2]), joined: r[3] ? new Date(r[3]).toISOString() : '',
     last: r[4] ? new Date(r[4]).toISOString() : '', test: Number(r[5]) || 0, testN: Number(r[6]) || 0,
     masala: Number(r[7]) || 0, masalaN: Number(r[8]) || 0, oyin: Number(r[9]) || 0, oyinN: Number(r[10]) || 0,
-    topshiriq: Number(r[11]) || 0, xato: Number(r[12]) || 0, ball: Number(r[13]) || 0,
+    topshiriq: Number(r[11]) || 0, xato: Number(r[12]) || 0, ball: Number(r[13]) || 0, mz: mavzuOqi_(r[MZ_USTUN - 1]),
     today: kun[r[0]] || { ok: 0, xato: 0, topshiriq: 0 }
   }));
   const events = ev.slice(-400).reverse().map(r => ({
@@ -562,6 +585,7 @@ function kunlikHisobot() {
   const ss = jadval_();
   const log = varaq_(FAOLLIK, []);
   const oquv = varaq_(OQUVCHILAR, USTUNLAR);
+  if (oquv.getMaxColumns() < USTUNLAR.length) mavzuUstun_(oquv);
   const chegara = new Date(Date.now() - 24 * 3600 * 1000);
   const qatorlar = log.getLastRow() > 1 ? log.getRange(2, 1, log.getLastRow() - 1, 8).getValues() : [];
 

@@ -1006,8 +1006,16 @@ const GOOGLE_CLIENT_ID='668867285337-i7v5dlhn9tnpjmvi4bchjhgl6e3q1930.apps.googl
 let prof=store.get('profile',null), isTeacher=false, flushing=false;
 function snapshot(){
   try{return {test:QUIZ.filter(x=>quizSt[x.id]===x.a).length,testN:QUIZ.length,masala:PROBS.filter(x=>probSt[x.id]).length,masalaN:PROBS.length,oyin:matched.size,oyinN:PAIRS.length,
-    topshiriq:Object.keys(taskSt).filter(k=>taskSt[k]).length}}catch(e){return {}}
+    topshiriq:Object.keys(taskSt).filter(k=>taskSt[k]).length,mz:mzSnap()}}catch(e){return {}}
 }
+/* mavzular bo‘yicha natija – ustoz panelidagi «Mavzular» bo‘limi uchun: { t8: [to‘g‘ri testlar, jami testlar, yechilgan masalalar, jami masalalar], … } */
+function mzSnap(){const m={};TOPICS.forEach(t=>m[t.id]=[0,0,0,0]);
+  QUIZ.forEach(q=>{const t=m[TID(QTOPIC[q.id]||'')];if(!t)return;t[1]++;if(quizSt[q.id]===q.a)t[0]++});
+  PROBS.forEach(p=>{const t=m[TID(PTOPIC[p.id]||'')];if(!t)return;t[3]++;if(probSt[p.id])t[2]++});
+  return m}
+/* kuniga bir marta (yoki natija o‘zgarsa) mavzular bo‘yicha holatni jim yuborish – «Faollik»ka yozilmaydi */
+function sendHolat(){try{if(isTeacher||!prof)return;const mz=JSON.stringify(mzSnap()),k=new Date().toDateString(),o=store.get('holat',{});
+  if(o.k===k&&o.mz===mz)return;store.set('holat',{k,mz});sendEvent({type:'holat'})}catch(e){}}
 function sendEvent(ev){
   if(isTeacher||!prof) return;
   const q=store.get('outbox',[]);
@@ -2989,7 +2997,7 @@ async function loadKontent(){if(!ENDPOINT)return;
 try{applyKontent(store.get('kontent',null))}catch(e){}
 
 /* ---------- start ---------- */
-renderNews();renderQuiz();renderProbs();renderMatch();calc();updateProg();route();initIdentity();loadKontent();
+renderNews();renderQuiz();renderProbs();renderMatch();calc();updateProg();route();initIdentity();loadKontent().finally(()=>setTimeout(sendHolat,1500));
 /* ---------- tillar: o‘zbekcha (asl), turkmancha, inglizcha, ruscha ----------
    Matnlar sahifada qanday chiqsa, shunday tarjima qilinadi (asl o‘zbekcha matn kalit bo‘ladi).
    Hali tarjima qilinmagan matnlar (mavzu nazariyasi, test savollari, yangiliklar) o‘zbekcha qoladi. */

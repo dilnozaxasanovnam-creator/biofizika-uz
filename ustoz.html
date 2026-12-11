@@ -209,6 +209,21 @@ tbody tr:hover{background:var(--surface-2)}
 .explain div{background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:.82rem;color:var(--muted)}
 .explain b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
 
+/* Mavzular */
+.mzt th{text-align:center;white-space:normal;min-width:84px;max-width:110px;line-height:1.25;font-size:.66rem;letter-spacing:.03em;vertical-align:bottom}
+.mzt th.l{text-align:left}
+.mzt th small{display:block;text-transform:none;letter-spacing:0;font-weight:400;opacity:.8}
+.mzt td.c{text-align:center;font-variant-numeric:tabular-nums}
+.mzt td.c b{display:block;font:700 .9rem var(--f-display)}
+.mzt td.c small{display:block;color:var(--muted);font-size:.72rem}
+.mzt td.c.hi b{color:var(--good)}.mzt td.c.mid b{color:var(--warn)}.mzt td.c.lo b{color:var(--bad)}
+.mzt td.c.na{color:var(--muted)}
+.mzt tr.avg td{background:var(--surface-2);font-weight:600;cursor:default}
+.mzbars{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 24px;list-style:none;margin:0;padding:0}
+.mzbars li{display:grid;gap:6px}
+.mzbars .row{display:flex;justify-content:space-between;gap:10px;font-size:.86rem}
+.mzbars .row span:last-child{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+
 /* Feed */
 .feed{list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:620px;overflow-y:auto}
 .feed li{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:9px 4px;border-top:1px solid var(--line);font-size:.86rem}
@@ -312,6 +327,7 @@ h1,h2,h3,p,li,b,strong,span,label,a{overflow-wrap:break-word}
     <nav class="tabs" role="tablist" aria-label="Panel bo‘limlari">
       <button type="button" role="tab" data-v="umumiy" aria-selected="true">Umumiy ko‘rinish</button>
       <button type="button" role="tab" data-v="reyting" aria-selected="false">Reyting <span class="cnt" id="cRey">0</span></button>
+      <button type="button" role="tab" data-v="mavzular" aria-selected="false">Mavzular</button>
       <button type="button" role="tab" data-v="faollik" aria-selected="false">Faollik <span class="cnt" id="cFeed">0</span></button>
       <button type="button" role="tab" data-v="tahlil" aria-selected="false">Tahlil</button>
     </nav>
@@ -373,6 +389,36 @@ h1,h2,h3,p,li,b,strong,span,label,a{overflow-wrap:break-word}
           <div><b>O‘zlashtirish</b>To‘g‘ri yechilgan testlar, masalalar va o‘yin juftliklari ulushining o‘rtachasi. 80% dan yuqori – yashil, 50–79% – sariq, 50% dan past – qizil.</div>
           <div><b>Ball</b>Tasdiqlangan topshiriq – 10, masala – 5, to‘g‘ri test – 2, o‘yin juftligi – 1 ball.</div>
           <div><b>Xato</b>Xato urinishlar ballni kamaytirmaydi, lekin talaba qayerda qiynalayotganini ko‘rsatadi.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAVZULAR -->
+    <section class="view" data-view="mavzular" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Mavzular bo‘yicha o‘rtacha natija</h2><p>Tanlangan guruh talabalari har bir mavzu bo‘yicha testlar va masalalarning necha foizini to‘g‘ri bajargani. Eng past foizli mavzular yuqorida turadi – ularni darsda qayta ko‘rib chiqish foydali.</p></div>
+        <ul class="mzbars" id="mzBars"></ul>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Har bir talaba – har bir mavzu</h2>
+          <div class="filters">
+            <input id="mq" type="search" placeholder="Ism bo‘yicha qidirish" aria-label="Ism bo‘yicha qidirish">
+            <button type="button" class="btn btn-ghost btn-sm" id="mzCsv">Excel (CSV) ga yuklab olish</button>
+          </div>
+          <p>Katakda: bajarilgan foiz va «to‘g‘ri / jami» (testlar + masalalar). Mavzu nomini bossangiz, shu mavzu bo‘yicha saralanadi. Talaba qatorini bossangiz, uning batafsil natijalari ochiladi.</p>
+        </div>
+        <p class="swipe"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M6 7l-3 3 3 3M14 7l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Jadvalni chapga suring – qolgan mavzular ko‘rinadi</p>
+        <div class="tablewrap">
+          <table class="mzt">
+            <thead id="mzHead"></thead>
+            <tbody id="mzRows"></tbody>
+          </table>
+        </div>
+        <div class="explain" style="margin-top:12px">
+          <div><b>Rang</b>80% va undan yuqori – yashil, 50–79% – sariq, 50% dan past – qizil.</div>
+          <div><b>«—» belgisi</b>Bu mavzuda hali test yoki masala yo‘q. Ularni boshqaruv sahifasida mavzuni tanlab qo‘shish mumkin.</div>
+          <div><b>«Ma’lumot yo‘q»</b>Talaba bu imkoniyat qo‘shilganidan beri saytga kirmagan. Keyingi safar saytni ochganida natijasi avtomatik paydo bo‘ladi.</div>
         </div>
       </div>
     </section>
@@ -468,7 +514,7 @@ const msgOk=(o,t)=>{o.hidden=false;o.className='msg ok';o.textContent=t};
 const msgNo=(o,t)=>{o.hidden=false;o.className='msg no';o.textContent=t};
 
 /* ---------- bo‘limlar ---------- */
-function setView(v){if(!['umumiy','reyting','faollik','tahlil'].includes(v))v='umumiy';view=v;store.set('ustozView',v);
+function setView(v){if(!['umumiy','reyting','mavzular','faollik','tahlil'].includes(v))v='umumiy';view=v;store.set('ustozView',v);
   $$('.tabs [role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
   $$('.view').forEach(s=>s.hidden=s.dataset.view!==v);setTimeout(()=>window.__hbar&&window.__hbar(),0)}
 $$('.tabs [role=tab]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
@@ -481,7 +527,7 @@ function render(){
   const cur=grp();$('#grp').innerHTML='<option value="">Barcha guruhlar</option>'+groups.map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('');
   const scope=all.filter(inScope), ev=evScope();
   renderTiles(scope,groups);renderWeek(scope,ev);renderAttn(scope);renderTop(scope);renderGroups(all,groups);
-  renderTable(all,scope);renderFeed(ev);renderAnalysis(ev);
+  renderTable(all,scope);renderMz(scope);renderFeed(ev);renderAnalysis(ev);
   $('#cRey').textContent=scope.length;$('#cFeed').textContent=ev.filter(e=>isToday(e.ts)).length;
   $('#updated').textContent='Yangilandi: '+hm(data.generated);
 }
@@ -539,6 +585,36 @@ function renderTable(all,scope){
     `<tr><td colspan="9" class="empty">${data.students.length?'Tanlangan filtrga mos talaba yo‘q.':'Hali hech kim ro‘yxatdan o‘tmagan. Talabalarga sayt havolasini yuboring – ular ro‘yxatdan o‘tishi bilan shu yerda paydo bo‘ladi.'}</td></tr>`;
   $$('th[data-k]').forEach(th=>{th.removeAttribute('aria-sort');if(th.dataset.k===sortK)th.setAttribute('aria-sort',sortDir<0?'descending':'ascending')});
 }
+/* ---------- mavzular bo‘yicha ----------
+   Talaba sayti har bir harakatda (va kuniga bir marta jim) yuboradi: mz = { t8: [to‘g‘ri testlar, jami testlar, yechilgan masalalar, jami masalalar], … } */
+const MZ=[['t8','Termodinamika'],['t9','Kinetika'],['t10','Molekulyar biofizika'],['t11','Kvant va eksperimental biofizika'],['t12','Membranalar'],['t13','Passiv transport'],['t19','Aktiv transport'],['t14','Bioelektrogenez'],['t15','Sinapslar'],['t16','Muskulli va muskulsiz harakat'],['t17','Fotobiologiya va bioenergetika'],['t18','Signal transduksiya']];
+const hasMz=s=>s.mz&&Object.keys(s.mz).length>0;
+const mzCell=(s,id)=>{const v=s.mz&&s.mz[id];if(!v)return null;const ok=(+v[0]||0)+(+v[2]||0),n=(+v[1]||0)+(+v[3]||0);return n?{ok,n,p:Math.round(ok/n*100)}:null};
+function mzStats(scope){const withMz=scope.filter(hasMz);
+  return MZ.map(([id,name],i)=>{const cells=withMz.map(s=>mzCell(s,id)).filter(Boolean);
+    const n=Math.max(0,...withMz.map(s=>{const v=s.mz[id];return v?(+v[1]||0)+(+v[3]||0):0}));
+    return {id,name,no:i+1,n,cnt:cells.length,p:cells.length?Math.round(cells.reduce((a,c)=>a+c.p,0)/cells.length):null}})}
+let mzSort='name', mzDir=1;
+function mzRowsOf(scope){const q=$('#mq').value.trim().toLowerCase();
+  const list=scope.filter(s=>!q||String(s.name).toLowerCase().includes(q)).map(s=>{const cells={};let ok=0,n=0;MZ.forEach(([id])=>{const c=mzCell(s,id);cells[id]=c;if(c){ok+=c.ok;n+=c.n}});return {s,cells,avg:n?Math.round(ok/n*100):null}});
+  const key=r=>mzSort==='name'?null:mzSort==='avg'?r.avg:(r.cells[mzSort]?r.cells[mzSort].p:null);
+  list.sort((a,b)=>{if(mzSort==='name')return String(a.s.name||'').localeCompare(String(b.s.name||''),'uz')*mzDir;
+    const x=key(a),y=key(b);if(x===null&&y===null)return 0;if(x===null)return 1;if(y===null)return -1;return (x-y)*mzDir});
+  return list}
+function renderMz(scope){
+  const st=mzStats(scope), any=scope.some(hasMz);
+  $('#mzBars').innerHTML=!any?`<li class="empty" style="display:block">${scope.length?'Hali ma’lumot yo‘q. Talabalar saytni keyingi safar ochganda mavzular bo‘yicha natijalari shu yerda paydo bo‘ladi.':'Hali hech kim ro‘yxatdan o‘tmagan.'}</li>`:
+    st.slice().sort((a,b)=>(a.p===null)-(b.p===null)||(a.p-b.p)).map(t=>t.p===null?`<li><div class="row"><span>${t.no}. ${esc(t.name)}</span><span>${t.n?'hali yechilmagan':'test va masala yo‘q'}</span></div><div class="meter"><b style="width:0"></b></div></li>`:
+      `<li><div class="row"><span>${t.no}. ${esc(t.name)}</span><span>${t.p}% · ${t.n} ta savol</span></div><div class="meter ${lvl(t.p)}"><b style="width:${t.p}%"></b></div></li>`).join('');
+  const ar=k=>mzSort===k?` aria-sort="${mzDir<0?'descending':'ascending'}"`:'';
+  $('#mzHead').innerHTML=`<tr><th class="num" style="cursor:default">№</th><th class="l" data-mk="name"${ar('name')}>Talaba</th><th data-mk="avg"${ar('avg')} title="Barcha mavzular bo‘yicha">Jami</th>${st.map(t=>`<th data-mk="${t.id}"${ar(t.id)} title="${esc(t.name)}">${t.no}. ${esc(t.name)}<small>${t.n?t.n+' ta savol':'savol yo‘q'}</small></th>`).join('')}</tr>`;
+  const rows=mzRowsOf(scope);
+  const cell=c=>c?`<td class="c ${lvl(c.p)}"><b>${c.p}%</b><small>${c.ok}/${c.n}</small></td>`:'<td class="c na">—</td>';
+  const tot=(()=>{const w=rows.filter(r=>r.avg!==null);return w.length?Math.round(w.reduce((a,r)=>a+r.avg,0)/w.length):null})();
+  $('#mzRows').innerHTML=(any?`<tr class="avg"><td></td><td>${grp()?esc(grp())+' – o‘rtacha':'Hamma talabalar – o‘rtacha'}</td>${tot===null?'<td class="c na">—</td>':`<td class="c ${lvl(tot)}"><b>${tot}%</b></td>`}${st.map(t=>t.p===null?'<td class="c na">—</td>':`<td class="c ${lvl(t.p)}"><b>${t.p}%</b><small>${t.cnt} talaba</small></td>`).join('')}</tr>`:'')+
+    (rows.length?rows.map((r,i)=>`<tr data-id="${esc(r.s.id)}" tabindex="0"><td class="num">${i+1}</td><td><span class="who"><b>${esc(r.s.name)}</b><small>${esc(r.s.group)}</small></span></td>${hasMz(r.s)?cell(r.avg===null?null:{p:r.avg,ok:'',n:''}).replace('<small>/</small>','')+MZ.map(([id])=>cell(r.cells[id])).join(''):`<td colspan="${MZ.length+1}" class="na" style="color:var(--muted)">Ma’lumot yo‘q – talaba yangilanishdan keyin saytga hali kirmagan</td>`}</tr>`).join(''):
+      `<tr><td colspan="${MZ.length+3}" class="empty">${scope.length?'Qidiruvga mos talaba yo‘q.':'Hali hech kim ro‘yxatdan o‘tmagan.'}</td></tr>`);
+}
 function evLi(e,withName=true){return `<li><span class="dot ${e.type==='royxat'?'new':e.result==='to‘g‘ri'?'ok':e.result==='xato'?'no':''}"></span><span>${withName?`<b>${esc(e.name)}</b> · `:''}${typeName[e.type]||esc(e.type)}${e.result?` – <span style="color:var(${e.result==='to‘g‘ri'?'--good':'--bad'})">${esc(e.result)}</span>`:''}${e.title?`<small>${esc(e.title)}</small>`:''}<small>${hm(e.ts)}${withName&&e.group?' · '+esc(e.group):''}</small></span></li>`}
 function renderFeed(ev){
   const d=$('#fDay').value,t=$('#fType').value,r=$('#fRes').value;
@@ -569,6 +645,7 @@ function detail(id){
     ${reasons.length?`<div style="display:flex;gap:6px;flex-wrap:wrap">${reasons.map(x=>`<span class="pill ${x[0]}">${esc(x[1])}</span>`).join('')}</div>`:''}
     <div class="stats"><div><b>${s.pct}%</b><span>O‘zlashtirish</span></div><div><b>${s.ball}</b><span>Ball</span></div><div><b>${s.topshiriq}</b><span>Topshiriqlar</span></div><div><b>${s.xato}</b><span>Xato urinishlar</span></div></div>
     <div class="prog">${pr('Testlar (to‘g‘ri javob)',s.test,s.testN)}${pr('Formula masalalari',s.masala,s.masalaN)}${pr('Moslashtirish o‘yini',s.oyin,s.oyinN)}</div>
+    <div class="sect"><h3>Mavzular bo‘yicha</h3>${hasMz(s)?`<div class="prog">${MZ.map(([id,name],i)=>{const v=s.mz[id];const n=v?(+v[1]||0)+(+v[3]||0):0;return n?pr((i+1)+'. '+esc(name),(+v[0]||0)+(+v[2]||0),n):''}).join('')}</div>`:'<p class="note">Ma’lumot yo‘q – talaba yangilanishdan keyin saytga hali kirmagan.</p>'}</div>
     <div class="sect"><h3>Oxirgi 14 kundagi faollik</h3><div class="spark">${days.map(x=>`<div style="height:${Math.round(x.n/mx*100)}%" title="${dateUz(x.d)}: ${x.n} ta harakat"></div>`).join('')}</div></div>
     <div class="sect"><h3>So‘nggi harakatlar</h3><ul class="feed" style="max-height:240px">${ev.length?ev.slice(0,30).map(e=>evLi(e,false).replace('<small>'+hm(e.ts),'<small>'+dateUz(e.ts)+', '+hm(e.ts))).join(''):'<li style="display:block;color:var(--muted)">Yozuvlar yo‘q.</li>'}</ul></div>`;
   const body=$('#dlgBody');
@@ -709,6 +786,14 @@ $('#logout').onclick=()=>logout();
 $('#refresh').onclick=refresh;
 ['#q','#period'].forEach(s=>$(s).addEventListener('input',()=>data&&renderTable(ranked(),ranked().filter(inScope))));
 $('#grp').addEventListener('input',()=>data&&render());
+$('#mq').addEventListener('input',()=>data&&renderMz(ranked().filter(inScope)));
+$('#mzHead').addEventListener('click',e=>{const th=e.target.closest('th[data-mk]');if(!th)return;const k=th.dataset.mk;if(mzSort===k)mzDir*=-1;else{mzSort=k;mzDir=k==='name'?1:-1}renderMz(ranked().filter(inScope))});
+$('#mzCsv').onclick=()=>{if(!data)return;const scope=ranked().filter(inScope),st=mzStats(scope);
+  const head=['Ism familiya','Guruh','Jami %',...st.map(t=>t.no+'. '+t.name+' %')];
+  const rows=mzRowsOf(scope).map(r=>[r.s.name,r.s.group,r.avg===null?'':r.avg,...MZ.map(([id])=>r.cells[id]?r.cells[id].p:'')]);
+  rows.unshift(['O‘rtacha',grp()||'',(()=>{const w=rows.filter(x=>x[2]!=='');return w.length?Math.round(w.reduce((a,x)=>a+x[2],0)/w.length):''})(),...st.map(t=>t.p===null?'':t.p)]);
+  const csv='\ufeff'+[head,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='biofizika-mavzular-'+(grp()?grp().replace(/[^\p{L}\p{N}]+/gu,'-')+'-':'')+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 ['#fDay','#fType','#fRes'].forEach(s=>$(s).addEventListener('input',()=>data&&renderFeed(evScope())));
 $$('th[data-k]').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.k;if(sortK===k)sortDir*=-1;else{sortK=k;sortDir=(k==='name'||k==='rank')?1:-1}render()}));
 $('#csv').onclick=()=>{if(!data)return;const head=['O‘rin','Ism familiya','Guruh','O‘zlashtirish %','Ball','Topshiriqlar','Testlar','Masalalar','O‘yin','Xato urinishlar','Oxirgi faollik'];
